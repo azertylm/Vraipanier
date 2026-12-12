@@ -1,0 +1,186 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-ab-theme="nuit"], [data-ab-theme="nuit"] *));
+
+:root {
+  --vp-bg: #F8F9F6;
+  --vp-surface: #FFFFFF;
+  --vp-surface-soft: #EFF3EC;
+  --vp-surface-hover: #E7EDE3;
+  --vp-border: #D9E1D4;
+  --vp-border-strong: #B8C6B1;
+  --vp-text: #1A231B;
+  --vp-text-muted: #4A594C;
+
+  --vp-accent: #2E7D32;
+  --vp-accent-hover: #236327;
+  --vp-accent-soft: #E6F2E6;
+  --vp-accent-border: #B5D6B7;
+  --vp-accent-text: #1E5A22;
+  --vp-on-accent: #FFFFFF;
+
+  --vp-danger-bg: #FDF2F2;
+  --vp-danger-border: #E8BABA;
+  --vp-danger-text: #991B1B;
+  --vp-danger-solid: #B91C1C;
+
+  --vp-warn-bg: #FEF7EB;
+  --vp-warn-border: #ECCB8F;
+  --vp-warn-text: #854D0E;
+  --vp-warn-solid: #B45309;
+
+  --vp-ok-bg: #ECF7ED;
+  --vp-ok-border: #B3D9B6;
+  --vp-ok-text: #1B5E20;
+  --vp-ok-solid: #2E7D32;
+
+  --vp-shadow-sm: 0 1px 2px rgba(20, 35, 22, 0.05);
+  --vp-shadow-md: 0 6px 20px rgba(20, 35, 22, 0.08);
+  color-scheme: light;
+}
+
+html[data-ab-theme="nuit"],
+html.dark {
+  --vp-bg: #141915;
+  --vp-surface: #1C231D;
+  --vp-surface-soft: #242E25;
+  --vp-surface-hover: #2C382D;
+  --vp-border: #324034;
+  --vp-border-strong: #495C4C;
+  --vp-text: #F0F5F0;
+  --vp-text-muted: #B8C7BA;
+
+  --vp-accent: #2E7D32;
+  --vp-accent-hover: #388E3C;
+  --vp-accent-soft: #1C331E;
+  --vp-accent-border: #2F5C33;
+  --vp-accent-text: #8AE08E;
+  --vp-on-accent: #FFFFFF;
+
+  --vp-danger-bg: #321A1A;
+  --vp-danger-border: #733434;
+  --vp-danger-text: #FCA5A5;
+  --vp-danger-solid: #DC2626;
+
+  --vp-warn-bg: #312412;
+  --vp-warn-border: #785624;
+  --vp-warn-text: #FCD34D;
+  --vp-warn-solid: #D97706;
+
+  --vp-ok-bg: #182D1A;
+  --vp-ok-border: #2F5D33;
+  --vp-ok-text: #86EFAC;
+  --vp-ok-solid: #2E7D32;
+
+  --vp-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --vp-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--vp-bg);
+    color: var(--vp-text);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--vp-bg);
+    color: var(--vp-text);
+    font-size: 1rem;
+    line-height: 1.55;
+    overflow-x: clip;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  *:focus-visible {
+    outline: 3px solid var(--vp-accent);
+    outline-offset: 2px;
+  }
+}
+
+.vp-card {
+  background-color: var(--vp-surface);
+  border: 1px solid var(--vp-border);
+  box-shadow: var(--vp-shadow-sm);
+}
+
+.vp-card-soft {
+  background-color: var(--vp-surface-soft);
+  border: 1px solid var(--vp-border);
+}
+
+.vp-input {
+  background-color: var(--vp-surface);
+  border: 1.5px solid var(--vp-border-strong);
+  color: var(--vp-text);
+  min-height: 48px;
+  font-size: 1rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.vp-input:focus {
+  border-color: var(--vp-accent);
+  box-shadow: 0 0 0 3px var(--vp-accent-soft);
+  outline: none;
+}
+
+.vp-input::placeholder {
+  color: var(--vp-text-muted);
+  opacity: 0.85;
+}
+
+.vp-btn-primary {
+  background-color: var(--vp-accent);
+  color: var(--vp-on-accent);
+  min-height: 48px;
+  font-weight: 600;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.vp-btn-primary:hover {
+  background-color: var(--vp-accent-hover);
+}
+
+.vp-btn-primary:active {
+  transform: scale(0.985);
+}
+
+.vp-btn-secondary {
+  background-color: var(--vp-surface);
+  color: var(--vp-text);
+  border: 1.5px solid var(--vp-border-strong);
+  min-height: 48px;
+  font-weight: 600;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.vp-btn-secondary:hover {
+  background-color: var(--vp-surface-soft);
+  border-color: var(--vp-accent);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

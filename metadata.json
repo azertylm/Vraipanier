@@ -1,0 +1,6 @@
+{
+  "name": "VraiPanier",
+  "description": "Le compagnon clair pour bien acheter, bien manger et ne plus se faire piéger : traducteur d'étiquettes, tri-labels, vrai prix au kilo, dates de péremption et échanges sains.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
