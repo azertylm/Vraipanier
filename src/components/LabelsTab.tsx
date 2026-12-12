@@ -211,7 +211,7 @@ export default function LabelsTab() {
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <h3 className="text-lg font-bold leading-snug">{item.name}</h3>
                       <div
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-semibold"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-semibold max-w-full"
                         style={{
                           backgroundColor: trust.bg,
                           border: `1px solid ${trust.border}`,

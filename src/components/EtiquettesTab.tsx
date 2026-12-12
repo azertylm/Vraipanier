@@ -18,7 +18,7 @@ import {
   IngredientLevel,
   LABEL_EXAMPLES,
 } from '../data/ingredients';
-import { formatEuro, OpenRouterConfig } from '../utils/storage';
+import { formatEuro, OpenRouterConfig, parseNumberFr } from '../utils/storage';
 
 interface EtiquettesTabProps {
   openRouterConfig: OpenRouterConfig;
@@ -134,8 +134,8 @@ export default function EtiquettesTab({
   const analysis = useMemo(() => analyzeIngredientsText(inputText), [inputText]);
 
   const sugarCalc = useMemo(() => {
-    const g = parseFloat(sugarGrams.replace(',', '.'));
-    const p = parseFloat(portionGrams.replace(',', '.'));
+    const g = parseNumberFr(sugarGrams);
+    const p = parseNumberFr(portionGrams);
     if (isNaN(g) || g < 0) return null;
 
     let per100g = g;
@@ -144,13 +144,15 @@ export default function EtiquettesTab({
       per100g = (g / p) * 100;
     }
 
+    if (per100g > 100) return null; // impossible : plus de sucre que de produit
+
     const cubes = per100g / 5;
     const fullCubes = Math.floor(cubes);
     const hasHalfCube = cubes - fullCubes >= 0.35 && cubes - fullCubes < 0.85;
     const displayFullCubes = cubes - fullCubes >= 0.85 ? fullCubes + 1 : fullCubes;
 
-    const priceNum = parseFloat(packPrice.replace(',', '.'));
-    const weightNum = parseFloat(packWeight.replace(',', '.'));
+    const priceNum = parseNumberFr(packPrice);
+    const weightNum = parseNumberFr(packWeight);
     let sugarCostPerKg: number | null = null;
     if (!isNaN(priceNum) && priceNum > 0 && !isNaN(weightNum) && weightNum > 0 && per100g > 0) {
       const totalSugarKg = (weightNum * (per100g / 100)) / 1000;
@@ -180,6 +182,7 @@ export default function EtiquettesTab({
     try {
       const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
         method: 'POST',
+        signal: AbortSignal.timeout(30000),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${key}`,
@@ -187,7 +190,7 @@ export default function EtiquettesTab({
           'X-Title': 'VraiPanier',
         },
         body: JSON.stringify({
-          model: openRouterConfig.model || 'mistralai/mistral-small-3.1-24b-instruct',
+          model: openRouterConfig.model || 'mistralai/mistral-small-3.2-24b-instruct',
           messages: [
             {
               role: 'system',
@@ -222,7 +225,11 @@ export default function EtiquettesTab({
       }
       setAiResult(content.trim());
     } catch (err) {
-      if (err instanceof TypeError) {
+      if (err instanceof DOMException) {
+        setAiError(
+          'OpenRouter n’a pas répondu à temps. L’analyse locale ci-dessus fonctionne sans réseau.'
+        );
+      } else if (err instanceof TypeError) {
         setAiError(
           'Impossible de joindre OpenRouter (vous êtes peut-être hors ligne). L’analyse locale ci-dessus fonctionne sans réseau.'
         );
@@ -256,7 +263,7 @@ export default function EtiquettesTab({
             )}
           </div>
           <div
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold shrink-0"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold max-w-full"
             style={{
               backgroundColor: meta.bgVar,
               border: `1px solid ${meta.borderVar}`,
@@ -301,7 +308,7 @@ export default function EtiquettesTab({
     if (analysis.counts.eviter > 0) {
       return {
         level: 'eviter' as IngredientLevel,
-        title: `Vigilance : ${analysis.totalIngredientsCount} ingrédient${analysis.totalIngredientsCount > 1 ? 's' : ''} repéré${analysis.totalIngredientsCount > 1 ? 's' : ''}`,
+        title: `Vigilance : ${analysis.totalIngredientsCount} ingrédient${analysis.totalIngredientsCount > 1 ? 's' : ''} dans la liste`,
         detail: `Cette liste contient ${analysis.counts.eviter} élément${analysis.counts.eviter > 1 ? 's' : ''} à éviter si possible${analysis.counts.ultra > 0 ? ` et ${analysis.counts.ultra} marqueur${analysis.counts.ultra > 1 ? 's' : ''} d’ultra-transformation` : ''}.`,
       };
     }
@@ -520,21 +527,20 @@ export default function EtiquettesTab({
               )}
             </div>
           ) : (
-            analysis.unknownTokens.length > 0 && (
-              <div className="vp-card-soft rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <p className="text-sm sm:text-base" style={{ color: 'var(--vp-text-muted)' }}>
-                  Ingrédient rare hors dictionnaire local ? Vous pouvez activer une analyse libre
-                  avec votre propre clé OpenRouter dans les outils avancés.
-                </p>
-                <button
-                  type="button"
-                  onClick={onOpenAdvancedTools}
-                  className="vp-btn-secondary px-4 rounded-xl text-sm shrink-0"
-                >
-                  Ouvrir les outils avancés
-                </button>
-              </div>
-            )
+            <div className="vp-card-soft rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm sm:text-base" style={{ color: 'var(--vp-text-muted)' }}>
+                Analyse par IA non activée (aucune clé OpenRouter). Tout le reste de VraiPanier
+                fonctionne 100 % hors ligne. Pour un ingrédient rare, vous pouvez ajouter votre
+                propre clé dans les outils avancés.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenAdvancedTools}
+                className="vp-btn-secondary px-4 rounded-xl text-sm shrink-0"
+              >
+                Ouvrir les outils avancés
+              </button>
+            </div>
           )}
         </div>
       )}
@@ -667,6 +673,13 @@ export default function EtiquettesTab({
                 />
               </div>
             </div>
+
+            {!sugarCalc && sugarGrams.trim() !== '' && (
+              <p role="alert" className="text-base font-semibold" style={{ color: 'var(--vp-danger-text)' }}>
+                Vérifiez les chiffres saisis : un produit ne peut pas contenir plus de 100 g de sucre
+                pour 100 g.
+              </p>
+            )}
 
             {sugarCalc && (
               <div

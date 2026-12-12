@@ -12,6 +12,8 @@ import {
   formatDateFr,
   formatEuro,
   normalizeText,
+  parseNumberFr,
+  todayIso,
   PriceLogEntry,
 } from '../utils/storage';
 
@@ -48,8 +50,8 @@ const PROMO_LABELS: { id: PromoOption; label: string; hint: string }[] = [
 ];
 
 function computeProduct(state: ProductFormState): ComputedProduct | null {
-  const price = parseFloat(state.price.replace(',', '.'));
-  const qty = parseFloat(state.quantity.replace(',', '.'));
+  const price = parseNumberFr(state.price);
+  const qty = parseNumberFr(state.quantity);
   if (isNaN(price) || price <= 0 || isNaN(qty) || qty <= 0) return null;
 
   let effectivePrice = price;
@@ -111,7 +113,7 @@ function toGramsOrMl(quantity: number, unit: UnitOption): number | null {
   if (unit === 'kg') return quantity * 1000;
   if (unit === 'ml') return quantity;
   if (unit === 'L') return quantity * 1000;
-  return null;
+  return quantity;
 }
 
 export default function VraiPrixTab({
@@ -138,7 +140,7 @@ export default function VraiPrixTab({
   const [saveSource, setSaveSource] = useState<'A' | 'B'>('A');
   const [productName, setProductName] = useState('');
   const [note, setNote] = useState('');
-  const [saveDate, setSaveDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [saveDate, setSaveDate] = useState(todayIso);
   const [formError, setFormError] = useState<string | null>(null);
 
   const calcA = useMemo(() => computeProduct(prodA), [prodA]);
@@ -196,10 +198,11 @@ export default function VraiPrixTab({
       note: note.trim(),
       price: calc.effectivePrice,
       quantity: calc.rawTotalQtyInUnit,
+      packQuantity: parseNumberFr(state.quantity),
       unit: state.unit,
       unitPrice: calc.unitPrice,
       baseUnitLabel: calc.baseUnitLabel,
-      date: saveDate || new Date().toISOString().slice(0, 10),
+      date: saveDate || todayIso(),
       createdAt: Date.now(),
     };
 
@@ -230,8 +233,9 @@ export default function VraiPrixTab({
         return { entry, previous: null, weightDelta: null, unitPricePctChange: null };
       }
 
-      const currentSize = toGramsOrMl(entry.quantity, entry.unit);
-      const prevSize = toGramsOrMl(previous.quantity, previous.unit);
+      // On compare un paquet à un paquet : un lot de 2 puis un paquet seul n'est pas un rétrécissement.
+      const currentSize = toGramsOrMl(entry.packQuantity ?? entry.quantity, entry.unit);
+      const prevSize = toGramsOrMl(previous.packQuantity ?? previous.quantity, previous.unit);
       const weightDelta =
         currentSize !== null && prevSize !== null ? currentSize - prevSize : null;
       const unitPricePctChange =
@@ -300,7 +304,7 @@ export default function VraiPrixTab({
             <label htmlFor={`${prefix}-qty`} className="block text-sm font-semibold mb-1">
               Quantité d’un paquet
             </label>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 id={`${prefix}-qty`}
                 type="text"
@@ -308,7 +312,7 @@ export default function VraiPrixTab({
                 value={state.quantity}
                 onChange={(e) => setState((prev) => ({ ...prev, quantity: e.target.value }))}
                 placeholder="Ex. 250"
-                className="vp-input w-full min-w-0 rounded-xl px-3.5 tabular-nums"
+                className="vp-input flex-1 min-w-[6rem] rounded-xl px-3.5 tabular-nums"
               />
               <label htmlFor={`${prefix}-unit`} className="sr-only">
                 Unité
@@ -630,24 +634,24 @@ export default function VraiPrixTab({
           <div className="divide-y" style={{ borderColor: 'var(--vp-border)' }}>
             {enrichedLog.map(({ entry, previous, weightDelta, unitPricePctChange }) => {
               const shrunk = weightDelta !== null && weightDelta < -0.5;
-              const priceRose = unitPricePctChange !== null && unitPricePctChange > 1;
-              const priceDropped = unitPricePctChange !== null && unitPricePctChange < -1;
+              const priceRose = unitPricePctChange !== null && unitPricePctChange > 0.5;
+              const priceDropped = unitPricePctChange !== null && unitPricePctChange < -0.5;
               const sizeUnitLabel =
-                entry.unit === 'ml' || entry.unit === 'L' ? 'ml' : 'g';
+                entry.unit === 'unite' ? 'pièce(s)' : entry.unit === 'ml' || entry.unit === 'L' ? 'ml' : 'g';
 
               return (
                 <article
                   key={entry.id}
                   className="py-4 first:pt-1 last:pb-1 space-y-2.5"
                 >
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h4 className="text-lg font-bold leading-snug">{entry.productName}</h4>
                       <p className="text-sm tabular-nums mt-0.5" style={{ color: 'var(--vp-text-muted)' }}>
                         Le {formatDateFr(entry.date)}
                         {entry.note ? ` · ${entry.note}` : ''}
                         {' · '}
-                        {entry.quantity} {entry.unit === 'unite' ? 'pièces' : entry.unit} à{' '}
+                        {entry.quantity.toLocaleString('fr-FR')} {entry.unit === 'unite' ? 'pièces' : entry.unit} à{' '}
                         {formatEuro(entry.price)} €
                       </p>
                     </div>

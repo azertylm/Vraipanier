@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_OPENROUTER_MODEL,
+  isPriceEntry,
   OpenRouterConfig,
   PriceLogEntry,
   VraiPanierBackup,
@@ -28,7 +29,7 @@ interface OutilsAvancesDrawerProps {
 }
 
 const SUGGESTED_MODELS = [
-  { id: 'mistralai/mistral-small-3.1-24b-instruct', label: 'Mistral Small 3.1 (recommandé)' },
+  { id: 'mistralai/mistral-small-3.2-24b-instruct', label: 'Mistral Small 3.2 (recommandé)' },
   { id: 'mistralai/mistral-nemo', label: 'Mistral Nemo' },
 ];
 
@@ -66,7 +67,12 @@ export default function OutilsAvancesDrawer({
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -119,19 +125,13 @@ export default function OutilsAvancesDrawer({
         if (!parsed || typeof parsed !== 'object') {
           throw new Error('Format invalide');
         }
-        const importedLog: PriceLogEntry[] = Array.isArray(parsed.priceLog)
-          ? parsed.priceLog.filter(
-              (item: unknown): item is PriceLogEntry =>
-                typeof item === 'object' &&
-                item !== null &&
-                typeof (item as PriceLogEntry).productName === 'string' &&
-                typeof (item as PriceLogEntry).price === 'number' &&
-                typeof (item as PriceLogEntry).unitPrice === 'number'
-            )
-          : [];
-        const importedFavs: string[] = Array.isArray(parsed.favoriteSwaps)
-          ? parsed.favoriteSwaps.filter((id: unknown): id is string => typeof id === 'string')
-          : [];
+        if (!Array.isArray(parsed.priceLog) || !Array.isArray(parsed.favoriteSwaps)) {
+          throw new Error('Format invalide');
+        }
+        const importedLog: PriceLogEntry[] = parsed.priceLog.filter(isPriceEntry);
+        const importedFavs: string[] = parsed.favoriteSwaps.filter(
+          (id: unknown): id is string => typeof id === 'string'
+        );
 
         onImportBackup({ priceLog: importedLog, favoriteSwaps: importedFavs });
         setImportMessage({
@@ -152,7 +152,7 @@ export default function OutilsAvancesDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end"
+      className="vp-drawer fixed inset-0 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="advanced-drawer-title"
@@ -188,6 +188,7 @@ export default function OutilsAvancesDrawer({
             type="button"
             onClick={onClose}
             aria-label="Fermer les outils avancés"
+            autoFocus
             className="vp-btn-secondary px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -266,7 +267,7 @@ export default function OutilsAvancesDrawer({
                     key={m.id}
                     type="button"
                     onClick={() => setModel(m.id)}
-                    className="min-h-[40px] px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors"
+                    className="min-h-[48px] px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors"
                     style={{
                       backgroundColor:
                         model === m.id ? 'var(--vp-accent-soft)' : 'var(--vp-surface-soft)',

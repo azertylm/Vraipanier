@@ -19,7 +19,7 @@ import {
   FoodCategory,
   VerdictLevel,
 } from '../data/perime';
-import { normalizeText } from '../utils/storage';
+import { normalizeText, todayIso } from '../utils/storage';
 
 const VERDICT_STYLE: Record<
   VerdictLevel,
@@ -49,14 +49,6 @@ const VERDICT_STYLE: Record<
     Icon: ShieldAlert,
   },
 };
-
-function todayIso(): string {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
 
 function daysBetweenTodayAndIso(iso: string): number {
   const parts = iso.split('-').map(Number);
@@ -104,6 +96,9 @@ export default function PerimeTab() {
     () => evaluateExpiry(selectedFood, effectiveDaysPast),
     [selectedFood, effectiveDaysPast]
   );
+
+  const missingInput =
+    inputMode === 'date' ? !dateInput : !/^\d+$/.test(daysPastInput.trim());
 
   const verdictVisual = VERDICT_STYLE[verdict.level];
   const VerdictIcon = verdictVisual.Icon;
@@ -230,7 +225,7 @@ export default function PerimeTab() {
           {/* Food list */}
           <div
             className="max-h-[340px] overflow-y-auto space-y-1.5 pr-1"
-            role="listbox"
+            role="group"
             aria-label="Liste des aliments"
           >
             {filteredFoods.length === 0 ? (
@@ -244,10 +239,9 @@ export default function PerimeTab() {
                   <button
                     key={food.id}
                     type="button"
-                    role="option"
-                    aria-selected={isSelected}
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedFoodId(food.id)}
-                    className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl text-left flex items-center justify-between gap-2 transition-colors"
+                    className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl text-left flex flex-wrap items-center justify-between gap-2 transition-colors"
                     style={
                       isSelected
                         ? {
@@ -387,6 +381,11 @@ export default function PerimeTab() {
             )}
 
             {/* Verdict banner */}
+            {missingInput ? (
+              <p className="text-base font-semibold" role="status">
+                Indiquez la date du paquet ou le nombre de jours pour obtenir le verdict.
+              </p>
+            ) : (
             <div
               className="rounded-2xl p-4 sm:p-5 space-y-2.5"
               aria-live="polite"
@@ -411,6 +410,7 @@ export default function PerimeTab() {
                 </div>
               </div>
             </div>
+            )}
 
             {/* Specific food guidance */}
             <div className="space-y-2.5 text-base leading-relaxed pt-1">
