@@ -137,8 +137,11 @@ export default function App() {
   function handleAddPriceEntry(entry: PriceLogEntry) {
     const updated = [entry, ...priceLog];
     setPriceLog(updated);
-    savePriceLog(updated);
-    setToast(`« ${entry.productName} » enregistré dans votre carnet.`);
+    setToast(
+      savePriceLog(updated)
+        ? `« ${entry.productName} » enregistré dans votre carnet.`
+        : 'Votre navigateur refuse l’enregistrement : ce relevé sera perdu à la fermeture.'
+    );
   }
 
   function handleDeletePriceEntry(id: string) {
@@ -190,7 +193,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col">
+    <div className="vp-app flex flex-col">
       {/* Main container with generous top space below alphabette-barre.js and bottom space for mobile nav */}
       <div className="w-full max-w-5xl mx-auto px-3.5 sm:px-6 pt-5 sm:pt-7 pb-28 md:pb-12 flex-1 flex flex-col">
         {/* Compact page header */}
@@ -280,8 +283,8 @@ export default function App() {
           style={{ borderColor: 'var(--vp-border)' }}
         >
           <p className="text-sm leading-relaxed" style={{ color: 'var(--vp-text-muted)' }}>
-            VraiPanier · Fonctionne 100 % hors ligne sur votre appareil · Sans compte, sans cookie,
-            sans suivi.
+            VraiPanier · Les fiches et les calculs fonctionnent sur votre appareil, même sans réseau
+            une fois la page ouverte · Sans compte, sans suivi.
           </p>
           <button
             type="button"
@@ -297,14 +300,14 @@ export default function App() {
       {/* Fixed bottom 5-tab bar on mobile (360px friendly, >= 48px touch targets) */}
       <nav
         aria-label="Navigation principale mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 border-t pb-safe"
+        className="vp-bottom-nav md:hidden fixed bottom-0 left-0 right-0 z-30 border-t pb-safe"
         style={{
           backgroundColor: 'var(--vp-surface)',
           borderColor: 'var(--vp-border)',
           boxShadow: '0 -2px 12px rgba(20, 35, 22, 0.08)',
         }}
       >
-        <div className="grid grid-cols-5">
+        <div className="vp-bottom-grid grid grid-cols-5">
           {TABS.map(({ id, label, Icon }) => {
             const active = activeTab === id;
             return (
@@ -324,7 +327,7 @@ export default function App() {
                   strokeWidth={active ? 2.4 : 2}
                   aria-hidden="true"
                 />
-                <span className="text-[11px] font-semibold leading-tight tracking-tight truncate max-w-full">
+                <span className="text-[11px] font-semibold leading-tight tracking-tight text-center max-w-full">
                   {label}
                 </span>
               </button>

@@ -58,7 +58,7 @@ export const INGREDIENTS_DB: IngredientEntry[] = [
     level: 'eviter',
     aliases: ['e250', 'e 250', 'nitrite de sodium', 'nitrites', 'sel nitrite'],
     whatItIs:
-      'Un conservateur chimique utilisé dans la plupart des charcuteries industrielles. À la cuisson ou dans l’estomac, il peut former des composés irritants pour la muqueuse digestive.',
+      'Un conservateur très utilisé dans les charcuteries. Il peut former des composés nitrosés : en 2022, l’Anses a confirmé un lien avec le risque de cancer du côlon et recommande d’en limiter la consommation.',
     whyAdded:
       'Il empêche le développement de certaines bactéries, accélère la fabrication et donne une couleur rose vif artificielle au jambon.',
     shelfTip:
@@ -318,7 +318,7 @@ export const INGREDIENTS_DB: IngredientEntry[] = [
     level: 'eviter',
     aliases: ['e320', 'e 320', 'e321', 'e 321', 'bha', 'bht', 'butylhydroxyanisol', 'butylhydroxytoluene'],
     whatItIs:
-      'Des antioxydants chimiques dérivés du pétrole, fortement suspectés de perturber le système hormonal.',
+      'Des antioxydants chimiques dérivés du pétrole, soupçonnés de perturber le système hormonal.',
     whyAdded:
       'Ils empêchent les graisses de rancir dans les chewing-gums, bouillons cubes et biscuits secs longue conservation.',
     shelfTip:
@@ -340,7 +340,7 @@ export const INGREDIENTS_DB: IngredientEntry[] = [
       'e622',
     ],
     whatItIs:
-      'Un exhausteur de goût chimique qui stimule artificiellement l’appétit et peut masquer la pauvreté réelle d’une recette.',
+      'Un exhausteur de goût qui renforce la saveur salée et peut masquer une recette pauvre. Autorisé, avec une dose maximale conseillée : on peut aisément s’en passer.',
     whyAdded:
       'Il donne une impression de plat savoureux aux soupes en sachet, nouilles instantanées, chips aromatisées et plats préparés.',
     shelfTip:
@@ -366,7 +366,7 @@ export const INGREDIENTS_DB: IngredientEntry[] = [
     level: 'eviter',
     aliases: ['e951', 'e 951', 'aspartame'],
     whatItIs:
-      'Un édulcorant artificiel controversé depuis des années, dont la consommation régulière est déconseillée par précaution.',
+      'Un édulcorant classé « peut-être cancérogène » par le Centre international de recherche sur le cancer en 2023. La dose journalière admise n’a pas changé. À éviter en cas de phénylcétonurie.',
     whyAdded:
       'Il sucre les boissons « light », desserts allégés et bonbons sans sucre pour un coût dérisoire.',
     shelfTip:
@@ -1023,6 +1023,13 @@ export function splitIngredientList(raw: string): string[] {
   return tokens;
 }
 
+/** Tolère « E-250 », « e 250 » et « œ ». */
+function normalizeIngredient(text: string): string {
+  return normalizeText(text)
+    .replace(/œ/g, 'oe')
+    .replace(/\be[\s.-]*(?=\d{3,4})/g, 'e');
+}
+
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -1042,17 +1049,20 @@ export function analyzeIngredientsText(rawText: string): AnalysisResult {
   const matches: IngredientEntry[] = [];
   const matchedIds = new Set<string>();
 
-  for (const entry of INGREDIENTS_DB) {
-    const isHit = entry.aliases.some((alias) => {
-      const normAlias = normalizeText(alias);
-      if (!normAlias) return false;
-      // Use boundary-aware regex so "e250" does not match inside another word,
-      // and "arome" doesn't falsely match "aromatique"
-      const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegExp(normAlias)}($|[^a-z0-9])`, 'i');
-      return pattern.test(normalizedFull);
-    });
+  // Les expressions les plus longues d'abord, puis effacées du texte : « sirop de glucose-fructose »
+  // ne doit pas être compté une seconde fois comme « sirop de glucose ».
+  const aliasList = INGREDIENTS_DB.flatMap((entry) =>
+    entry.aliases.map((alias) => ({ entry, alias: normalizeIngredient(alias) }))
+  )
+    .filter((x) => x.alias)
+    .sort((x, y) => y.alias.length - x.alias.length);
 
-    if (isHit && !matchedIds.has(entry.id)) {
+  let remaining = normalizeIngredient(rawText);
+  for (const { entry, alias } of aliasList) {
+    const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegExp(alias)}(?=$|[^a-z0-9])`, 'g');
+    if (!pattern.test(remaining)) continue;
+    remaining = remaining.replace(pattern, '$1|');
+    if (!matchedIds.has(entry.id)) {
       matchedIds.add(entry.id);
       matches.push(entry);
     }
@@ -1093,11 +1103,11 @@ export function analyzeIngredientsText(rawText: string): AnalysisResult {
   ];
 
   const unknownTokens = parsedTokens.filter((token) => {
-    const normToken = normalizeText(token);
+    const normToken = normalizeIngredient(token);
     if (normToken.length < 3) return false;
     const hitInDb = matches.some((entry) =>
       entry.aliases.some((alias) => {
-        const na = normalizeText(alias);
+        const na = normalizeIngredient(alias);
         return new RegExp(`(^|[^a-z0-9])${escapeRegExp(na)}($|[^a-z0-9])`, 'i').test(normToken);
       })
     );

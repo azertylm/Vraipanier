@@ -184,3 +184,49 @@ html.dark {
     scroll-behavior: auto !important;
   }
 }
+
+/* La barre Alphabette occupe le haut : l'application prend la hauteur restante. */
+.vp-app {
+  min-height: calc(100dvh / var(--ab-zoom, 1) - var(--ab-hauteur, 0px));
+}
+
+/* Sous les fenêtres de la barre, au-dessus de la barre elle-même. */
+.vp-drawer {
+  z-index: 2147482000;
+}
+
+main, main * {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Mode BIG : l'écran utile rétrécit (240 px en « Très grande ») : une seule colonne, onglets sur deux rangs. */
+@media (max-width: 767px) {
+  html:is([data-ab-density="large"], [data-ab-density="xlarge"]) .vp-bottom-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  html:is([data-ab-density="large"], [data-ab-density="xlarge"]) .vp-bottom-grid > button {
+    min-height: 48px;
+  }
+  html:is([data-ab-density="large"], [data-ab-density="xlarge"]) .vp-app {
+    padding-bottom: 3rem;
+  }
+  html[data-ab-density="xlarge"] main h2 {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  html[data-ab-density="xlarge"] main :is(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media print {
+  .vp-bottom-nav, .vp-drawer { display: none !important; }
+}
+
+/* Les pastilles longues passent à la ligne au lieu de dépasser. */
+main :is(article, article div) > span,
+main article .inline-flex > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

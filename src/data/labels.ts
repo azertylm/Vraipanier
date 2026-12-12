@@ -222,8 +222,8 @@ export const FOOD_LABELS: FoodLabelItem[] = [
 
   // === ARGUMENTS MARKETING & MÉDAILLES COMMERCIALES (8) ===
   {
-    id: 'elu-produit-annee',
-    name: '« Élu produit de l’année »',
+    id: 'logo-election',
+    name: 'Logos « élu par les consommateurs »',
     shortCode: 'LOGO PUB',
     category: 'marketing',
     trustLabel: 'Marketing à vérifier',
@@ -234,11 +234,11 @@ export const FOOD_LABELS: FoodLabelItem[] = [
     limits:
       'Aucun contrôle nutritionnel, aucune garantie sur la qualité des ingrédients, ni sur l’absence d’additifs ou de sucres cachés.',
     shelfAdvice:
-      'Ne vous fiez jamais à cette pastille rouge : retournez toujours le paquet pour lire la liste des ingrédients.',
+      'Retournez toujours le paquet pour lire la liste des ingrédients avant de vous fier à un logo de concours.',
   },
   {
-    id: 'saveur-annee',
-    name: '« Saveur de l’année »',
+    id: 'logo-gout',
+    name: 'Logos de concours de goût',
     shortCode: 'TEST GOÛT',
     category: 'marketing',
     trustLabel: 'Marketing à vérifier',
@@ -346,10 +346,10 @@ export const FOOD_LABELS: FoodLabelItem[] = [
 export const FUZZY_ORIGINS: FuzzyOriginItem[] = [
   {
     id: 'miel-ue-hors-ue',
-    phrase: '« Mélange de miels originaires et non originaires de l’UE »',
+    phrase: '« Mélange de miels » de plusieurs pays',
     reality:
-      'Miel assemblé à partir de plusieurs pays (souvent hors Europe, parfois chauffé ou coupé avec des sirops dans les cas de fraude). Impossible de savoir d’où vient exactement la majorité du pot.',
-    tip: 'Exigez un seul pays clairement nommé (ex. « Miel récolté en France ») et idéalement le nom de l’apiculteur ou de la région.',
+      'Depuis le 14 juin 2026, l’étiquette doit citer chaque pays de récolte, du plus présent au moins présent, avec son pourcentage. Les anciens pots « UE / non UE » peuvent encore être vendus jusqu’à épuisement des stocks.',
+    tip: 'Lisez les pourcentages : un drapeau ou un nom de région ne dit pas d’où vient la plus grande part du pot.',
   },
   {
     id: 'transforme-en-france',
